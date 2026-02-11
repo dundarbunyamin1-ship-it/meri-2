@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kahve Gözlerin</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --navy:#0f1e33;
+      --text:#f5f5f5;
+      --muted:rgba(245,245,245,.82);
+      --stroke:rgba(245,245,245,.18);
+      --panel:rgba(10,18,30,.46);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      overflow:hidden;
+      background:var(--navy);
+      color:var(--text);
+      font-family:"Cormorant Garamond", serif;
+    }
+
+    .bg{
+      position:fixed; inset:0;
+      background:url("eyes.jpg") center/cover no-repeat;
+      filter: contrast(1.03);
+      z-index:0;
+      opacity:0;
+      transition: opacity .8s ease;
+    }
+    body.unlocked .bg{ opacity:1; }
+
+    .shade{
+      position:fixed; inset:0;
+      background: rgba(8,20,45,.62);
+      z-index:1;
+      opacity:0;
+      transition: opacity .8s ease;
+    }
+    body.unlocked .shade{ opacity:1; }
+
+    .stage{
+      position:relative;
+      z-index:2;
+      height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .card{
+      width:min(920px, 92vw);
+      border:1px solid var(--stroke);
+      background:var(--panel);
+      border-radius:24px;
+      padding:26px 26px 18px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 18px 60px rgba(0,0,0,.34);
+    }
+
+    .screen{display:none}
+    .screen.active{display:block}
+
+    .title{
+      margin:0 0 14px 0;
+      text-align:center;
+      font-weight:500;
+      font-size:26px;
+      color:var(--muted);
+      letter-spacing:.2px;
+    }
+
+    .row{
+      display:flex;
+      justify-content:center;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    input{
+      width:min(360px, 88vw);
+      padding:12px 14px;
+      border-radius:12px;
+      border:1px solid var(--stroke);
+      background:rgba(0,0,0,.18);
+      color:var(--text);
+      outline:none;
+      font-size:16px;
+    }
+
+    button{
+      padding:11px 16px;
+      border-radius:12px;
+      border:1px solid rgba(245,245,245,0.55);
+      background:rgba(245,245,245,.08);
+      color:var(--text);
+      cursor:pointer;
+      font-size:16px;
+    }
+    button:hover{ background:rgba(245,245,245,.14); }
+
+    .err{
+      margin:10px 0 0 0;
+      min-height:18px;
+      text-align:center;
+      color:rgba(255,210,210,.95);
+      font-size:16px;
+    }
+
+    .wrap{
+      height:min(78vh, 720px);
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      overflow:hidden;
+    }
+
+    .textBox{
+      flex:1 1 auto;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      padding: 6px 8px 0;
+    }
+
+    #text{
+      max-width: 60ch;
+      text-align:center;
+      white-space:pre-wrap;
+      line-height:1.75;
+      letter-spacing:.2px;
+      font-weight:400;
+      text-shadow: 0 2px 18px rgba(0,0,0,.35);
+      opacity:0;
+      transform: translateY(4px);
+      transition: opacity .9s ease, transform .9s ease;
+      font-size: 19px;
+    }
+    body.showtext #text{ opacity:1; transform: translateY(0); }
+
+    .bottom{
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      gap:10px;
+      padding-top: 2px;
+    }
+
+    .pill{
+      border-radius:999px;
+      padding:10px 18px;
+      background:rgba(245,245,245,.10);
+      border:1px solid rgba(245,245,245,.35);
+      backdrop-filter: blur(10px);
+    }
+
+    audio{ display:none; }
+  </style>
+</head>
+
+<body>
+  <div class="bg"></div>
+  <div class="shade"></div>
+
+  <div class="stage">
+    <div class="card">
+
+      <section id="lock" class="screen active">
+        <p class="title">Şifre</p>
+        <div class="row">
+          <input id="pw" type="password" placeholder="Şifreyi yaz" autocomplete="off" />
+          <button id="enter" type="button">Devam</button>
+        </div>
+        <p id="err" class="err"></p>
+      </section>
+
+      <section id="content" class="screen">
+        <div class="wrap">
+          <div class="textBox">
+            <div id="text"></div>
+          </div>
+
+          <div class="bottom">
+            <button class="pill" id="musicBtn" type="button">Çal</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <audio id="audio" preload="auto">
+    <source src="music.m4a" type="audio/mp4" />
+  </audio>
+
+  <script>
+    const PASS = "kahvegozlerineasigim";
+    const START_AT = 14;
+
+    const TEXT = `21 Şubat’ta başladı aslında her şey…
+Bu yolculuk, bu macera, bu aşk, bu sevgi, bu sevda…
+Her şey iki çift gözle başladı.
+
+Bazıları için bir çift göz sadece görmek için çalışan bir organdır.
+Ama bazen kader iki insanı bir araya getirir ve o gözler bir yaşam kaynağına dönüşür.
+Bazen sabahın güneşi olur,
+bazen geceleri yakılan küçük bir gece lambası…
+
+Gözler kapanır sanırsın,
+ama bir çift gözü görmek için göz kapaklarını kapatsan bile
+kalbin onları izlemeye, düşünmeye devam eder.
+Onun için nefes alır,
+onun için atar.
+
+Bazen bir çift göz;
+çabalamak demektir,
+uğraşmak, emek vermek,
+tırnaklarınla kazımak,
+ağlamak, gülmek, âşık olmak demektir.
+
+Bir insan, bir çift göze bakarak anlar aslında her şeyi…
+Hislerini, duygularını, mimiklerini,
+ağzından çıkmayanları bile gözlerinden okur.
+
+İşte bu yüzden gözler bu kadar önemlidir sevgilim.
+
+Ve işte bu da benim hikâyem…
+Ben bir çift kahve göze tutuldum.
+Çünkü o kahve gözlerde kendimi buldum.
+İyi ki de tutuldum.`;
+
+    const lock = document.getElementById("lock");
+    const content = document.getElementById("content");
+    const pw = document.getElementById("pw");
+    const enter = document.getElementById("enter");
+    const err = document.getElementById("err");
+    const textEl = document.getElementById("text");
+
+    const audio = document.getElementById("audio");
+    const musicBtn = document.getElementById("musicBtn");
+    let playing = false;
+
+    function show(el){
+      [lock, content].forEach(s => s.classList.remove("active"));
+      el.classList.add("active");
+    }
+
+    function fitText(){
+      textEl.style.fontSize = "22px";
+      textEl.style.lineHeight = "1.75";
+      const box = textEl.parentElement;
+      const maxPx = 22;
+      const minPx = 13;
+      let size = maxPx;
+
+      while(size >= minPx){
+        textEl.style.fontSize = size + "px";
+        if(textEl.scrollHeight <= box.clientHeight - 6) break;
+        size -= 1;
+      }
+      if(size <= 15) textEl.style.lineHeight = "1.45";
+    }
+
+    function unlock(){
+      const v = (pw.value || "").trim().toLowerCase();
+      if(v !== PASS){
+        err.textContent = "Henüz zamanı değil…";
+        return;
+      }
+      err.textContent = "";
+      document.body.classList.add("unlocked");
+      show(content);
+
+      textEl.textContent = TEXT;
+      fitText();
+      requestAnimationFrame(()=> document.body.classList.add("showtext"));
+    }
+
+    enter.addEventListener("click", unlock);
+    pw.addEventListener("keydown", (e)=>{ if(e.key==="Enter") unlock(); });
+
+    function setBtn(){ musicBtn.textContent = playing ? "Durdur" : "Çal"; }
+
+    async function playMusic(){
+      try{
+        const go = async () => {
+          try { audio.currentTime = START_AT; } catch(e) {}
+          await audio.play();
+          playing = true;
+          setBtn();
+        };
+
+        if (isNaN(audio.duration) || audio.duration === Infinity){
+          audio.addEventListener("loadedmetadata", ()=>{ go(); }, {once:true});
+          audio.load();
+        } else {
+          await go();
+        }
+      } catch(e){
+        playing = false;
+        setBtn();
+      }
+    }
+
+    function stopMusic(){
+      audio.pause();
+      playing = false;
+      setBtn();
+    }
+
+    musicBtn.addEventListener("click", ()=> playing ? stopMusic() : playMusic());
+    audio.addEventListener("ended", ()=>{ playing=false; setBtn(); });
+
+    window.addEventListener("resize", ()=>{ if(content.classList.contains("active")) fitText(); });
+  </script>
+</body>
+</html>
